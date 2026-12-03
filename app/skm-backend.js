@@ -9,7 +9,7 @@ window.SKM_BOOKING = {
 (function () {
   'use strict';
   // Embedded pages share the parent's refresh operation and session.
-  try { if (window.parent !== window && window.parent.SKMBooking?.version===1) { window.SKMBooking=window.parent.SKMBooking; return; } } catch (_) {}
+  try { if (window.parent !== window && window.parent.SKMBooking?.messagingVersion===2) { window.SKMBooking=window.parent.SKMBooking; return; } } catch (_) {}
   const C=window.SKM_BOOKING, base=String(C.url||'').replace(/\/+$/,''), key=C.key||'';
   const LS='skm-customer-session-v1', PKCE='skm-pkce-v1';
   const fail=(message,status)=>Object.assign(new Error(message),{status});
@@ -58,18 +58,22 @@ window.SKM_BOOKING = {
     return refreshing;
   }
   async function authenticated(path,opt={}){
+    const owner=session()?.user?.id;
     const used=await token();
+    if(!owner||session()?.user?.id!==owner)throw fail('session changed',401);
     if(C.verifiedSignInOnly&&path!=='/rest/v1/rpc/skm_verified_app_user'&&path!=='/auth/v1/user'&&verifiedToken!==used){
       const verified=await http('/rest/v1/rpc/skm_verified_app_user',{method:'POST',body:{},token:used});
       if(verified!==true)throw fail('Google or Apple sign-in required',403);
       verifiedToken=used;
     }
-    try{return await http(path,{...opt,token:used});}
+    if(session()?.user?.id!==owner)throw fail('session changed',401);
+    try{const result=await http(path,{...opt,token:used});if(session()?.user?.id!==owner)throw fail('session changed',401);return result;}
     catch(e){
       if(e.status!==401)throw e;
-      const s=session();if(!s)throw e;
+      const s=session();if(!s||s.user?.id!==owner)throw e;
       if(s.access_token===used){s.expires_at=0;keep(s);}
-      return http(path,{...opt,token:await token()});
+      const retryToken=await token();if(session()?.user?.id!==owner)throw fail('session changed',401);
+      const result=await http(path,{...opt,token:retryToken});if(session()?.user?.id!==owner)throw fail('session changed',401);return result;
     }
   }
   async function exchange(code,verifier){save(await http('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:verifier}}));}
@@ -116,8 +120,22 @@ window.SKM_BOOKING = {
     return next;
   }));}
   window.SKMBooking={
-    version:1,ready:!!(base&&key),session,signInGoogle,finishSignIn,
-    messageInbox:()=>authenticated('/rest/v1/rpc/skm_message_inbox',{method:'POST',body:{}}),
+    version:1,messagingVersion:2,ready:!!(base&&key),session,signInGoogle,finishSignIn,
+    async messageInbox(){
+      try{return await authenticated('/rest/v1/rpc/skm_message_inbox_v2',{method:'POST',body:{}});}
+      catch(e){if(e.status!==404)throw e;}
+      const rows=await authenticated('/rest/v1/rpc/skm_message_inbox',{method:'POST',body:{}});
+      // Older deployments remain readable while the additive migration is installed.
+      const admin=await authenticated('/rest/v1/rpc/skm_is_admin',{method:'POST',body:{}});
+      const [bookings,threads]=await Promise.all([
+        admin?authenticated('/rest/v1/skm_bookings?select=id,name,city,dates,status&limit=1000'):authenticated('/rest/v1/rpc/skm_my_bookings',{method:'POST',body:{}}),
+        authenticated('/rest/v1/rpc/skm_community',{method:'POST',body:{p_action:'inbox',p:{}}})
+      ]);
+      return rows.map(row=>{
+        if(row.kind==='booking'){const b=bookings.find(b=>b.id===row.id)||{};return {...row,customer_name:admin?b.name:'SKINOMAKASE',city:b.city,dates:b.dates,status:b.status,booking_id:row.id,booking_code:row.label};}
+        const t=threads.find(t=>t.id===row.id)||{};return {...row,thread_id:row.id,thread_kind:t.kind,customer_name:t.peer||(t.kind==='session'&&!admin?'SKINOMAKASE':row.label),admin:!!admin&&t.kind==='session'};
+      });
+    },
     async translationStatus(){const r=await fetch('https://www.skinomakase.com/api/chat-translate',{signal:AbortSignal.timeout(8000)});return r.ok?await r.json():{enabled:false};},
   async translateMessages(payload){const access=await token();const response=await fetch('https://www.skinomakase.com/api/chat-translate',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+access},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});const value=await response.json();if(!response.ok)throw fail(value.error||'translation unavailable',response.status);return value;},
     verifiedAppUser:()=>authenticated('/rest/v1/rpc/skm_verified_app_user',{method:'POST',body:{}}),
@@ -179,6 +197,20 @@ window.SKM_BOOKING = {
     },
     desk:(action,p={})=>authenticated('/rest/v1/rpc/skm_desk',{method:'POST',body:{p_action:action,p}}),
     community:(action,p={})=>authenticated('/rest/v1/rpc/skm_community',{method:'POST',body:{p_action:action,p}}),
+    cityCommunity:(action,p={})=>authenticated('/rest/v1/rpc/skm_city_community',{method:'POST',body:{p_action:action,p}}),
+    cityCommunityImage:path=>signedImage(path,'skm-community-media'),
+    async cityCommunityUpload(city,file){
+      const owner=session()?.user?.id;
+      const user=await authenticated('/auth/v1/user');
+      if(!owner||user.id!==owner||session()?.user?.id!==owner)throw fail('session changed',401);
+      if(!/^\d{7}$/.test(String(city))||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024||file.size===0)throw Error('invalid image');
+      const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=city+'/'+owner+'/'+crypto.randomUUID()+'.'+ext;
+      const access=await token();
+      if(session()?.user?.id!==owner)throw fail('session changed',401);
+      await http('/storage/v1/object/skm-community-media/'+path,{method:'POST',token:access,body:file,binary:true,headers:{'Content-Type':file.type,'x-upsert':'false'}});
+      if(session()?.user?.id!==owner)throw fail('session changed',401);
+      return path;
+    },
     communityVenues:city=>http('/rest/v1/rpc/skm_community',{method:'POST',body:{p_action:'venues',p:{city}}}),
     gloveList:()=>authenticated('/rest/v1/rpc/skm_glove_list',{method:'POST',body:{}}),
     gloveAdminList:()=>authenticated('/rest/v1/rpc/skm_glove_admin_list',{method:'POST',body:{}}),
@@ -230,6 +262,6 @@ window.SKM_BOOKING = {
 })();
 
 (() => {
- if(!window.SKM_BOOKING.verifiedSignInOnly||/\/(login|auth-callback)\.html$/.test(location.pathname))return;
+ if(!window.SKM_BOOKING.verifiedSignInOnly||/\/(login|auth-callback|city-community)\.html$/.test(location.pathname))return;
  const script=document.createElement('script');script.src=new URL('auth-gate.js',document.currentScript.src).href;document.head.append(script);
 })();

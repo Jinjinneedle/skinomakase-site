@@ -53,11 +53,11 @@ function visit(view,extra={}){const params=new URLSearchParams({view,...extra});
 async function show(){
  translation?.stop();translation=null;clearInterval(timer);const run=++version,user=uid(),ok=()=>version===run&&uid()===user;
  const view=q.get('view')||'inbox';
+ if(view==='inbox'){location.replace('messages.html');return;}
  root.replaceChildren();document.body.classList.remove('studio-thread');document.querySelector('.studio-head')?.remove();status.textContent='';
- document.querySelector('#inbox').textContent=t('inbox');document.querySelector('#profile').textContent=t('profile');
+ document.querySelector('#inbox').textContent=window.SKMLanguage?.code==='ko'?'메시지':'Messages';document.querySelector('#profile').textContent=t('profile');
  head.textContent=view==='venues'?(names[city]||'')+' · '+t('venues'):t(view==='thread'?'message':view==='profile'?'profile':'inbox');
- if(view==='inbox')root.append(button('SKINOMAKASE SESSION',()=>{location.href='account.html';}));
- if(!user&&view!=='venues'){root.append(button(G('login'),async()=>{if(await api.signInGoogle())await show();},'primary'));return;}
+ if(!user&&view!=='venues'){location.replace(window.SKMAuthReturn?.loginURL(location.href)||'login.html?next=account');return;}
  try{
   if(view==='profile'){
    const v=await call('profile');if(!ok())return;
@@ -75,7 +75,8 @@ async function show(){
    for(const v of events){const card=el('article');card.append(el('h2',v.title),el('p',v.place),el('time',fmt.format(new Date(v.starts_at))+' – '+fmt.format(new Date(v.ends_at))));if(v.host_name)card.append(el('p',v.host_name));card.append(button(t('contact'),()=>visit('thread',{kind:'venue',subject:v.id})));root.append(card);}
    if(user&&await api.isAdmin()&&ok())eventForm();
   }else if(view==='thread'){
-   let id=q.get('id');if(!id)id=q.get('kind')==='session'?await api.desk('session'):await call('start',{kind:q.get('kind'),id:q.get('subject')});if(!ok())return;
+   let id=q.get('id');if(!id&&q.get('kind')==='session'){location.replace('messages.html');return;}
+   if(!id)id=await call('start',{kind:q.get('kind'),id:q.get('subject')});if(!ok())return;
    const log=el('div',null,'messages');log.setAttribute('role','log');
    const f=el('form'),input=el('textarea'),send=el('button',t('send'),'primary');
    input.placeholder=t('message');input.setAttribute('aria-label',t('message'));input.required=true;input.maxLength=2000;
@@ -93,18 +94,12 @@ async function show(){
     return bubble;
    }
    async function read(){const n=++revision,data=await call('read',{id});if(!ok()||n!==revision)return;
-    const studio=data.kind?data.kind==='session':q.get('kind')==='session'||data.label==='SKINOMAKASE SESSION';
+    const studio=data.kind==='session';
+    if(studio){++version;translation?.stop();root.replaceChildren();location.replace('messages.html?thread='+encodeURIComponent(id));return;}
     const peer=data.kind==='glove'||data.kind==='venue';
     if(!studio&&!peer){f.hidden=true;status.textContent=t('pending');return;}
     paused=data.paused===true;f.hidden=paused;
-    if(studio&&!document.querySelector('.studio-head')){
-      document.body.classList.add('studio-thread');
-      const banner=el('div',null,'studio-head'),logo=el('span',null,'studio-mark'),img=el('img');
-      img.src='logo-transparent.png';img.alt='SKINOMAKASE';logo.append(img);
-      banner.append(logo,button(window.SKMLanguage.t('close'),()=>{location.href='messages.html';},'desk-close'));
-      head.before(banner);
-    }
-    head.textContent=studio?'#'+String(id).slice(0,8).toUpperCase():data.label;const state=JSON.stringify([data.messages.map(m=>m.id),paused,!!data.blocked_by_me]);
+    head.textContent=data.label;const state=JSON.stringify([data.messages.map(m=>m.id),paused,!!data.blocked_by_me]);
     if(last===state)return;
     const atBottom=last===null||log.scrollHeight-log.clientHeight-log.scrollTop<35;
     last=state;controls.replaceChildren();
@@ -121,7 +116,6 @@ async function show(){
      }
     }
     currentMessages=data.messages;log.replaceChildren(...data.messages.map(m=>messageBubble(m,peer)));translation?.update(currentMessages);
-    if(studio&&!data.messages.length)log.append(el('p',window.SKMLanguage.t('chatEmpty'),'desk-empty'));
     if(atBottom){log.scrollTop=log.scrollHeight;if(!document.hidden&&data.messages.length)api.markContactRead?.(id,data.messages.at(-1).id).then(()=>{if(parent!==window)parent.postMessage({skm:'messages-read'},location.origin==='null'?'*':location.origin);window.dispatchEvent(new Event('skm-messages-read'));}).catch(()=>{});}
    }
    f.append(input,send);root.append(controls,log,f);await read();if(!ok())return;
@@ -131,8 +125,7 @@ async function show(){
     catch(e){if(ok()){error(e);if(e.message==='contact blocked')await read();}}finally{send.disabled=false;}};
    timer=setInterval(()=>{if(!document.hidden&&ok())read().catch(e=>{if(ok())error(e);});},10000);
   }else{
-   const rows=await call('inbox');if(!ok())return;if(!rows.length)root.append(el('p',t('noChats'),'quiet'));
-   for(const row of rows)root.append(button([row.label,row.peer].filter(Boolean).join(' · '),()=>visit('thread',{id:row.id})));
+   location.replace('messages.html');
   }
  }catch(e){if(ok())error(e);}
 }
@@ -145,7 +138,7 @@ function eventForm(){
  const eventID=crypto.randomUUID();
  f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await call('publish',{id:eventID,city,title:title.value,place:place.value,host:host.value,starts:new Date(start.value).toISOString(),ends:new Date(end.value).toISOString()});await show();}catch(e){error(e);}finally{submit.disabled=false;}};
 }
-document.querySelector('#inbox').onclick=()=>visit('inbox');document.querySelector('#profile').onclick=()=>visit('profile');
+document.querySelector('#inbox').onclick=()=>{location.href='messages.html';};document.querySelector('#profile').onclick=()=>visit('profile');
 window.addEventListener('skm-language',show);window.addEventListener('storage',e=>{if(!e.key||e.key==='skm-customer-session-v1')show();});
 let shownUser=uid();
 function checkUser(){const next=uid();if(next!==shownUser){shownUser=next;show();}}

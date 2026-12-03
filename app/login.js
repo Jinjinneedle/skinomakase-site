@@ -1,5 +1,6 @@
 (() => {
 function welcomeRoute(path){
+ const restored=window.SKMAuthReturn?.consume();if(restored){location.replace(restored);return;}
  const uid=window.SKMBooking.session()?.user?.id;let seen=false;try{seen=localStorage.getItem('skm-guide-v2:'+uid)==='done';}catch{}
  if(uid&&!seen&&path!=='notification.html'){
   const to=new URL(path,location.href);if(['/app/account.html','/app/admin.html'].includes(to.pathname)||to.hash==='#bodymap')sessionStorage.setItem('skm-guide-return-v2',to.pathname+to.hash);
@@ -9,7 +10,9 @@ function welcomeRoute(path){
 
   const text = key => window.SKMLanguage?.t(key) || key;
   const get = id => document.getElementById(id);
-  const requested = new URLSearchParams(location.search).get('next');
+  const query = new URLSearchParams(location.search);
+  if(query.has('return'))window.SKMAuthReturn?.remember(query.get('return'));else window.SKMAuthReturn?.clear();
+  const requested = query.get('next');
   const next = ['bodymap', 'admin', 'account', 'home'].includes(requested) ? requested : 'account';
   const status = get('status');
   const apple = get('apple');
@@ -36,6 +39,7 @@ function welcomeRoute(path){
         return;
       }
       if(await SKMBooking.verifiedAppUser()!==true)throw Error('Verified sign-in required');
+      if(window.SKMAuthReturn?.peek()){welcomeRoute('account.html');return;}
       if(next==='home'){welcomeRoute('../world.html');return;}
       // The body map lives in the parent. Account and admin are pages in this frame.
       if (window.parent !== window && next === 'bodymap') parent.postMessage({skm:'signed-in', next}, '*');

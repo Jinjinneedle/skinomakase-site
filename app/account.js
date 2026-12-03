@@ -57,7 +57,7 @@ function requestCard(r){
  if(r.status!=='new'&&r.currency&&Number(r.deposit)>0){const paid=el('p',local('예약금 ','Deposit ')+r.currency+' '+new Intl.NumberFormat(lang()).format(r.deposit)+' · '+(r.deposit_paid?local('확인됨','Confirmed'):local('입금 대기','Awaiting payment')),'session-money');card.append(paid);}
  const buttons=el('div',null,'session-actions');
  if(state.payment&&state.key==='deposit')buttons.append(action(local('예약금 · 결제 안내','Deposit & payment'),()=>window.SKMSessionPayment.open(r.id),'primary'));
- buttons.append(action(local('대화 열기','Open conversation'),()=>window.SKMChat.open({bookingId:r.id,code:r.code}),state.key==='deposit'&&state.payment?'secondary':'primary'));
+ buttons.append(action(local('대화 열기','Open conversation'),()=>{location.href='messages.html?booking='+encodeURIComponent(r.id);},state.key==='deposit'&&state.payment?'secondary':'primary'));
  if((state.payment||journey.city(r)==='SINGAPORE'&&r.status==='new')&&state.key!=='deposit')buttons.append(action(local('예약금 · 결제 안내','Deposit & payment'),()=>window.SKMSessionPayment.open(r.id),'secondary'));
  card.append(buttons);
  const d=el('details',null,'session-details');d.append(el('summary',local('요청 내용','Request details')),el('time',time(r.created_at),'when'));
@@ -102,22 +102,9 @@ function gloveCard(pair,auctions){
  else{const offer=el('details'),summary=el('summary',T('offer'));offer.append(summary);listingForm(pair,offer);d.append(offer);}
  return d;
 }
-function messageArea(threads,empty){
- const s=group('contactInbox'),existing=threads.find(r=>r.kind==='session');
- for(const v of threads){s.append(action([v.label,v.peer].filter(Boolean).join(' · '),()=>visit('thread',{id:v.id}),'row'));}
- if((api.session()?.user?.email||'').toLowerCase()==='skinomakase@gmail.com'){
-  if(!threads.length)s.append(el('p',T('chatEmpty'),'blank'));
-  return;
- }
- if(empty&&!existing&&!threads.length){
-  const f=el('form'),label=el('label',T('inquiry')),input=el('textarea'),submit=el('button',T('send'),'primary');input.maxLength=2000;input.required=true;label.append(input);f.append(label,submit);s.append(f);
-  let nonce,last;
-  f.onsubmit=async e=>{e.preventDefault();const value=input.value.trim(),user=uid();if(!value||busy)return;
-   if(value!==last){nonce=crypto.randomUUID();last=value;}
-   busy=true;submit.disabled=true;
-   try{const id=await api.desk('session');if(uid()!==user)return;await api.community('send',{id,text:value,client_id:nonce});if(uid()===user)visit('thread',{id});}
-   catch(e){status(e);}finally{busy=false;submit.disabled=false;}};
- }else{s.append(action(local('새 세션 문의','New session inquiry'),()=>visit('thread',existing?{id:existing.id}:{kind:'session'}),'link'));}
+function messageArea(){
+ const s=el('section');s.append(el('h2',local('메시지','Messages')));work.append(s);
+ s.append(action(local('메시지함 열기','Open Messages'),()=>{location.href='messages.html';},'link'));
 }
 function auctionCard(a){
  const card=el('article',null,'auction');card.dataset.auction=a.id;
@@ -142,7 +129,7 @@ function auctionCard(a){
 async function load(){
  clearTimeout(marketTimer);const run=++serial,current=uid(),active=()=>run===serial&&uid()===current&&!paused;
  if(owner!==current){previewHidden.clear();work.replaceChildren();window.SKMChat?.close();}owner=current;
- if(!current){adminAccess.hide();location.replace('login.html?next=account');return;}
+ if(!current){adminAccess.hide();location.replace(window.SKMAuthReturn?.loginURL(location.href)||'login.html?next=account');return;}
  $('desk-tab').textContent=T('desk');$('market-tab').textContent=T('market');$('profile').textContent=T('profile');$('studio-admin').textContent=adminShortcut.textContent=T('admin');
  $('active-account').textContent=api.session()?.user?.email||'';
  void adminAccess.check();
@@ -163,8 +150,8 @@ async function load(){
    }
    marketTimer=setTimeout(()=>{if(!document.hidden&&tab==='market')load();},10000);
   }else{
-   const [book,items,threads]=await Promise.allSettled([api.mine(),live?api.desk('mine'):Promise.resolve([]),api.community('inbox')]);if(!active())return;
-   const missing=[book,items,threads].find(r=>r.status==='rejected');if(missing?.reason.status===401){location.replace('login.html?next=account');return;}
+   const [book,items]=await Promise.allSettled([api.mine(),live?api.desk('mine'):Promise.resolve([])]);if(!active())return;
+   const missing=[book,items].find(r=>r.status==='rejected');if(missing?.reason.status===401){location.replace(window.SKMAuthReturn?.loginURL(location.href)||'login.html?next=account');return;}
    work.replaceChildren();status(missing?.reason);const bookings=(book.value||[]).filter(r=>!previewHidden.has(r.id)),gloves=items.value||[];
    if(bookings.length){
     const current=bookings.filter(r=>!window.SKMSessionJourney.closed(r)),past=bookings.filter(r=>window.SKMSessionJourney.closed(r));
@@ -172,7 +159,7 @@ async function load(){
     if(past.length){const archive=el('details',null,'session-archive');archive.append(el('summary',local('지난 요청','Past requests')+' · '+past.length),...past.map(requestCard));section.append(archive);}
    }
    if(gloves.length){const s=group('gloves');const auctions=await api.desk('list');if(!active())return;s.append(...gloves.map(g=>gloveCard(g,auctions)));}
-   messageArea(threads.value||[],!bookings.length&&!gloves.length);
+   messageArea();
   }
  }catch(e){if(active())status(e);}
 }
