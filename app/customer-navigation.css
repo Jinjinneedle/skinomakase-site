@@ -1,0 +1,14 @@
+.customer-page-nav{display:flex;flex-wrap:wrap;gap:4px 18px;border-bottom:1px solid #929793;padding:3px 0;margin:10px 0;font:14px/1.4 -apple-system,BlinkMacSystemFont,sans-serif}
+.customer-page-nav a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px}
+.manager-quick{flex-wrap:wrap}
+#skm-customer-navigation{position:absolute;z-index:31;top:calc(env(safe-area-inset-top) + 44px);left:150px;right:150px;display:flex;justify-content:center;align-items:center;gap:24px;pointer-events:auto;font:14px/1.3 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;letter-spacing:.02em;color:#e8e9e6}
+#skm-customer-navigation a{position:relative;display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;text-shadow:0 1px 8px #000a;white-space:nowrap}
+#skm-customer-navigation a:hover{text-decoration:underline;text-underline-offset:4px}
+#skm-customer-navigation a:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+#skm-customer-navigation .has-unread::after{content:'';width:5px;height:5px;background:#ed6a5d;position:absolute;right:-8px;top:10px;border-radius:50%}
+#skm-earth-preview.feature-open #skm-customer-navigation{display:none}
+@media(max-width:620px){
+ #skm-customer-navigation{top:calc(env(safe-area-inset-top) + 90px);left:14px;right:14px;justify-content:space-between;gap:10px;font-size:14px;letter-spacing:0}
+ #skm-earth-preview.city-focus #skm-customer-navigation{top:calc(env(safe-area-inset-top) + 43px);left:128px;display:grid;grid-template-columns:max-content max-content;justify-content:start;gap:0 10px}
+ #skm-earth-preview.city-focus #skm-customer-navigation a:last-child{grid-column:1/-1;justify-self:start}
+}

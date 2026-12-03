@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="same-origin">
+  <title>City community · SKINOMAKASE</title>
+  <link rel="stylesheet" href="city-community.css">
+  <script src="ui-translations.js" defer></script>
+  <script src="language.js" defer></script>
+  <script src="auth-return.js"></script><script src="skm-backend.js" defer></script>
+  <script src="city-community.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#community-main" data-copy="skip">Skip to community</a>
+  <div class="community-shell">
+    <header class="site-header">
+      <a class="wordmark" href="../world.html" target="_top" aria-label="SKINOMAKASE home"><img src="logo-transparent.png" alt="SKINOMAKASE"></a>
+      <nav aria-label="Account" class="account-links">
+        <a href="messages.html" data-copy="messages">Messages</a>
+        <a href="account.html" data-copy="account">My account</a>
+      </nav>
+    </header>
+    <div class="community-layout">
+      <aside class="city-sidebar">
+        <h2 data-copy="cities">Cities</h2>
+        <nav id="city-list" aria-label="Cities"></nav>
+        <p class="sidebar-note" data-copy="sidebarNote">A small place for the people who have been part of SKINOMAKASE.</p>
+      </aside>
+      <main id="community-main" tabindex="-1">
+        <header class="city-heading">
+          <p class="eyebrow" data-copy="community">City community</p>
+          <h1 id="city-name">SKINOMAKASE</h1>
+          <p id="city-access" class="quiet"></p>
+        </header>
+        <div class="feed-toolbar"><span data-copy="wall">Wall</span><button id="refresh" type="button" data-copy="refresh">Refresh</button></div>
+        <p id="community-status" role="status" aria-live="polite"></p>
+        <section id="city-content" aria-label="Community wall" aria-busy="true"></section>
+        <section id="member-admin" hidden></section>
+      </main>
+    </div>
+    <footer><span>SKINOMAKASE</span><span data-copy="privateNote">City posts stay inside the community. Booking details stay in Messages.</span></footer>
+  </div>
+  <noscript><p>This community needs JavaScript. Enable it, then reload the page.</p></noscript>
+</body>
+</html>

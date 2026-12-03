@@ -1,5 +1,6 @@
 (() => {
 function welcomeRoute(path){
+ const restored=window.SKMAuthReturn?.consume();if(restored){location.replace(restored);return;}
  const uid=window.SKMBooking.session()?.user?.id;let seen=false;try{seen=localStorage.getItem('skm-guide-v2:'+uid)==='done';}catch{}
  if(uid&&!seen&&path!=='notification.html'){
   const to=new URL(path,location.href);if(['/app/account.html','/app/admin.html'].includes(to.pathname)||to.hash==='#bodymap')sessionStorage.setItem('skm-guide-return-v2',to.pathname+to.hash);

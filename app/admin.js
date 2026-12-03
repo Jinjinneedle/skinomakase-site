@@ -116,7 +116,7 @@ function show(id){
  if(phase==='date')mainAction=button('일정 확정',()=>scheduleAction());
  if(phase==='scheduled')mainAction=button('세션 완료',async()=>{if(confirm('이 세션을 완료로 표시할까요?'))await change('done')();});
  if(mainAction){mainAction.className='primary';next.append(mainAction);}
- const chat=button('고객과 대화',()=>SKMChat.open({bookingId:r.id,code:r.code,admin:true}));chat.className=ended?'primary':'secondary';next.append(chat);
+ const chat=button('고객과 대화',()=>{location.href='messages.html?booking='+encodeURIComponent(r.id);});chat.className=ended?'primary':'secondary';next.append(chat);
  if(phase==='new'&&sg&&!window.SKMStudioAdmin.record('SINGAPORE')?.qr_path){
   mainAction.disabled=true;next.append(el('p','먼저 Crevice의 PayNow QR을 등록해 주세요.'));
   next.append(button('스튜디오 설정 열기',()=>{root.close();window.SKMStudioAdmin.openSettings('SINGAPORE');}));

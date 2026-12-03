@@ -222,8 +222,8 @@
 <link rel="stylesheet" href="app/subtle-depth.css">
 <link rel="stylesheet" href="app/app-controls.css">
 <link rel="stylesheet" href="app/home-revolver.css">
-<link rel="stylesheet" href="app/clock-rates.css"><script src="app/skm-backend.js?v=93c884d7487f"></script>
-<script src="app/notifications.js?v=1"></script><link rel="stylesheet" href="app/home-landing.css?v=4"><script src="app/ui-translations.js?v=language-1"></script><script src="app/language.js?v=language-1"></script><link rel="stylesheet" href="app/home-language.css?v=1"><link rel="stylesheet" href="app/session-theme.css?v=1"><link rel="stylesheet" href="app/chat.css?v=terminal-3"><link rel="stylesheet" href="app/studio-tone.css?v=11da9c45cf3f"><link rel="stylesheet" href="app/earth-home.css?v=b6c603afe7bf"><link rel="stylesheet" href="app/glove-direct.css?v=89d1626d075c"><link rel="stylesheet" href="app/feature-paper.css?v=1"><link rel="stylesheet" href="app/web-mobile.css?v=20261122"><link rel="stylesheet" href="app/interaction-polish.css?v=20261122b"><script src="app/navigation-ui.js?v=20261122b" defer></script></head>
+<link rel="stylesheet" href="app/clock-rates.css"><script src="app/auth-return.js"></script><script src="app/skm-backend.js?v=93c884d7487f"></script>
+<script src="app/notifications.js?v=1"></script><link rel="stylesheet" href="app/home-landing.css?v=4"><script src="app/ui-translations.js?v=language-1"></script><script src="app/language.js?v=language-1"></script><link rel="stylesheet" href="app/home-language.css?v=1"><link rel="stylesheet" href="app/session-theme.css?v=1"><link rel="stylesheet" href="app/chat.css?v=terminal-3"><link rel="stylesheet" href="app/studio-tone.css?v=11da9c45cf3f"><link rel="stylesheet" href="app/earth-home.css?v=b6c603afe7bf"><link rel="stylesheet" href="app/glove-direct.css?v=89d1626d075c"><link rel="stylesheet" href="app/feature-paper.css?v=1"><link rel="stylesheet" href="app/web-mobile.css?v=20261122"><link rel="stylesheet" href="app/interaction-polish.css?v=20261122b"><script src="app/navigation-ui.js?v=20261122b" defer></script><link rel="stylesheet" href="app/customer-navigation.css"></head>
 <body class="state2">
   <audio id="sndIntro" src="assets/skm-intro.wav" preload="none"></audio>
   <audio id="sndOutro" src="assets/skm-outro.wav" preload="none"></audio>
@@ -1147,6 +1147,7 @@
 <!-- SKM_EARTH_HOME -->
 <div id="skm-earth-preview" class="survey-home">
   <section class="earth-app" aria-label="SKINOMAKASE">
+    <nav id="skm-customer-navigation" aria-label="Customer pages"><a href="app/messages.html" data-customer-nav="messages">Messages</a><a href="app/account.html" data-customer-nav="bookings">My bookings</a><a href="app/city-community.html" data-customer-nav="community">City community</a></nav>
     <div class="survey-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="survey-meta" aria-hidden="true"><span>ACCESS TO TOOLS<br>11 CITIES / 01 WORLD</span><time class="survey-date"></time></div>
     <div class="survey-dock"><button type="button" data-survey="cities" aria-expanded="false" aria-controls="survey-city-list">CITIES</button></div>
@@ -1196,6 +1197,7 @@
 
 
 <script src="app/earth-home.bundle.js?v=polish-20261122-742c835f7437"></script>
+<script src="app/customer-navigation.js"></script>
 <!-- /SKM_EARTH_HOME -->
 <script src="app/unread.js?v=20261122b"></script></body>
 </html>
